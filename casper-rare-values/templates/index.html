@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casper Rare Values</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="container">
+  <header><div class="logo">CR</div><h1>Casper Rare Values</h1></header>
+  <input id="search" placeholder="Search items..." class="searchbox"/>
+  <div id="grid" class="grid"></div>
+</div>
+
+<div id="modal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <button id="closeBtn">Close</button>
+    <h2 id="mTitle"></h2>
+    <table id="mTable"><thead><tr><th>Date</th><th>Price</th></tr></thead><tbody></tbody></table>
+  </div>
+</div>
+
+<script>
+async function loadItems(){
+  const r = await fetch('/api/rares');
+  const items = await r.json();
+  window.allItems = items;
+  render(items);
+}
+
+function render(items){
+  const grid = document.getElementById('grid');
+  grid.innerHTML = items.map(i=>`
+    <div class="card" onclick="showHistory(${i.id}, '${i.name.replace(/'/g,"\\'")}')">
+      <div class="thumb"><img src="https://i.imgur.com/8QeQYkB.png"></div>
+      <div class="meta"><strong>${i.name}</strong><div class="sub">${i.category} • ${i.rarity}</div></div>
+      <div class="price">💰 ${i.price}</div>
+    </div>
+  `).join('');
+}
+
+async function showHistory(id,name){
+  const r = await fetch('/api/history/' + id);
+  const hist = await r.json();
+  document.getElementById('mTitle').textContent = name;
+  const tbody = document.querySelector('#mTable tbody');
+  tbody.innerHTML = hist.map(h=>`<tr><td>${h.date}</td><td>${h.price}c</td></tr>`).join('');
+  document.getElementById('modal').style.display='block';
+}
+
+document.getElementById('closeBtn').addEventListener('click', ()=>document.getElementById('modal').style.display='none');
+document.getElementById('search').addEventListener('input', (e)=>{
+  const q = e.target.value.toLowerCase();
+  const filtered = window.allItems.filter(x=>x.name.toLowerCase().includes(q) || (x.note||'').toLowerCase().includes(q));
+  render(filtered);
+});
+loadItems();
+</script>
+</body>
+</html>

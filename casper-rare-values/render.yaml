@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: casper-rare-values
+    env: python3
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
